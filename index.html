@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Work &amp; Completion Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .task-enter {
+      animation: slideIn 0.22s ease-out;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .check-pop {
+      animation: popCheck 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes popCheck {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <div class="max-w-4xl mx-auto px-4 py-6 sm:py-8">
+    <!-- Top Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Daily Work Tracker</h1>
+        </div>
+        <p class="text-sm text-slate-500 mt-1">Tick off your day's work, build momentum, and keep a permanent log.</p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="soundToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition shadow-sm" title="Toggle completion sound">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">Sound On</span>
+        </button>
+        <div class="inline-flex rounded-lg bg-slate-200/70 p-1">
+          <button id="tabTodayBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition">Today's Work</button>
+          <button id="tabHistoryBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">History &amp; Records</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Stats Row -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Day Progress</span>
+          <span id="progressPercentBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0%</span>
+        </div>
+        <div class="flex items-baseline gap-2 mb-2.5">
+          <span id="progressFraction" class="text-2xl font-bold text-slate-900">0 / 0</span>
+          <span class="text-xs text-slate-500">tasks ticked</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col justify-between">
+        <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Active Streak</span>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="streakCount" class="text-2xl font-bold text-slate-900">0</span>
+          <span class="text-sm font-medium text-amber-600">days 🔥</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">Consecutive days with completed work</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col justify-between">
+        <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Wins Logged</span>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="totalWinsCount" class="text-2xl font-bold text-slate-900">0</span>
+          <span class="text-sm font-medium text-emerald-600">completed</span>
+        </div>
+        <p id="activeDaysSummary" class="text-xs text-slate-500 mt-1">Across 0 recorded days</p>
+      </div>
+    </section>
+
+    <!-- VIEW 1: TODAY'S WORK -->
+    <main id="todayView" class="space-y-5">
+      <!-- Date Navigator & Filter Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="prevDayBtn" type="button" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition" title="Previous Day">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+          </button>
+          <div class="px-2">
+            <div id="currentDateLabel" class="text-sm sm:text-base font-semibold text-slate-900">Today</div>
+            <div id="currentDateSub" class="text-xs text-slate-500"></div>
+          </div>
+          <button id="nextDayBtn" type="button" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition" title="Next Day">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <button id="goTodayBtn" type="button" class="ml-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition hidden">Jump to Today</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg self-start sm:self-auto">
+          <button type="button" data-filter="all" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition">All</button>
+          <button type="button" data-filter="active" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">To Do</button>
+          <button type="button" data-filter="completed" class="filter-btn px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Done</button>
+        </div>
+      </div>
+
+      <!-- Add Task Form -->
+      <form id="addTaskForm" class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="taskTitleInput" type="text" required maxlength="140" placeholder="What do you want to get done today?" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+            <span>Add Task</span>
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <label class="flex items-center gap-1.5 text-slate-600">
+            <span>Category:</span>
+            <select id="taskCategoryInput" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Deep Work">Deep Work</option>
+              <option value="Admin">Admin</option>
+              <option value="Learning">Learning</option>
+              <option value="Health">Health</option>
+              <option value="Personal">Personal</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5 text-slate-600">
+            <span>Priority:</span>
+            <select id="taskPriorityInput" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Normal">Normal</option>
+              <option value="High">High</option>
+            </select>
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer select-none">
+            <input id="taskRepeatInput" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span>Repeat every day</span>
+          </label>
+        </div>
+      </form>
+
+      <!-- Task List -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div id="taskListContainer" class="divide-y divide-slate-100"></div>
+        <div id="emptyTaskState" class="hidden py-12 px-4 text-center">
+          <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+          </div>
+          <p id="emptyStateText" class="text-sm font-medium text-slate-600">No tasks for this view yet.</p>
+          <p class="text-xs text-slate-400 mt-1">Add a task above and tick it off as you work.</p>
+        </div>
+      </div>
+
+      <!-- Daily Reflection / Win Note -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <label for="dailyNoteInput" class="text-sm font-semibold text-slate-800">Daily Win &amp; Reflection Note</label>
+          <span id="noteSavedStatus" class="text-xs text-emerald-600 font-medium opacity-0 transition-opacity">Saved</span>
+        </div>
+        <textarea id="dailyNoteInput" rows="2" placeholder="Write a quick note on what you accomplished or how today felt..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-y"></textarea>
+      </section>
+    </main>
+
+    <!-- VIEW 2: HISTORY & RECORDS -->
+    <section id="historyView" class="hidden space-y-5">
+      <!-- 12-Week Activity Heatmap -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">12-Week Completion Heatmap</h2>
+            <p class="text-xs text-slate-500">Each square records your completed tasks for that day.</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500">
+            <span>Less</span>
+            <span class="w-3.5 h-3.5 rounded-sm bg-slate-100 border border-slate-200"></span>
+            <span class="w-3.5 h-3.5 rounded-sm bg-emerald-200"></span>
+            <span class="w-3.5 h-3.5 rounded-sm bg-emerald-400"></span>
+            <span class="w-3.5 h-3.5 rounded-sm bg-emerald-600"></span>
+            <span>More</span>
+          </div>
+        </div>
+        <div id="heatmapGrid" class="grid grid-flow-col grid-rows-7 gap-1.5 overflow-x-auto pb-2"></div>
+      </div>
+
+      <!-- Backup & Export -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Your Recorded Data</h3>
+          <p class="text-xs text-slate-500">Saved automatically in your browser. Export anytime for backup.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="exportCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">Export CSV</button>
+          <button id="exportJsonBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">Export JSON</button>
+          <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 cursor-pointer transition">
+            <span>Import JSON</span>
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Daily History Log -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider px-1">Recorded Days Log</h3>
+        <div id="historyListContainer" class="space-y-3"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg transition-all"></div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+      <h3 class="text-base font-bold text-slate-900">Remove this task?</h3>
+      <p id="confirmModalText" class="text-sm text-slate-600 mt-1.5">This will remove the task from this day.</p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button id="cancelDeleteBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'daily_work_tracker_v1';
+
+      function getTodayKey() {
+        const d = new Date();
+        return formatDateKey(d);
+      }
+
+      function formatDateKey(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(key, delta) {
+        const d = parseDateKey(key);
+        d.setDate(d.getDate() + delta);
+        return formatDateKey(d);
+      }
+
+      function formatReadableDate(key) {
+        const d = parseDateKey(key);
+        return d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              return {
+                soundEnabled: parsed.soundEnabled !== false,
+                recurringTemplates: Array.isArray(parsed.recurringTemplates) ? parsed.recurringTemplates : [],
+                days: parsed.days && typeof parsed.days === 'object' ? parsed.days : {}
+              };
+            }
+          }
+        } catch (e) {}
+
+        const today = getTodayKey();
+        return {
+          soundEnabled: true,
+          recurringTemplates: [
+            { id: 'rec_1', title: 'Plan top 3 priorities for today', category: 'Deep Work', priority: 'High' },
+            { id: 'rec_2', title: 'Focused deep work session (45 min)', category: 'Deep Work', priority: 'High' }
+          ],
+          days: {
+            [today]: {
+              tasks: [
+                { id: 't_1', title: 'Plan top 3 priorities for today', category: 'Deep Work', priority: 'High', done: false, doneAt: null, templateId: 'rec_1' },
+                { id: 't_2', title: 'Focused deep work session (45 min)', category: 'Deep Work', priority: 'High', done: false, doneAt: null, templateId: 'rec_2' },
+                { id: 't_3', title: 'Clear inbox & reply to messages', category: 'Admin', priority: 'Normal', done: false, doneAt: null, templateId: null },
+                { id: 't_4', title: 'Log today\'s wins before wrapping up', category: 'Personal', priority: 'Normal', done: false, doneAt: null, templateId: null }
+              ],
+              note: ''
+            }
+          }
+        };
+      }
+
+      let state = loadState();
+      let selectedDate = getTodayKey();
+      let currentFilter = 'all';
+      let activeTab = 'today';
+      let pendingDeleteTaskId = null;
+      let audioCtx = null;
+      let noteTimer = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function ensureDay(dateKey) {
+        if (!state.days[dateKey]) {
+          state.days[dateKey] = {
+            tasks: state.recurringTemplates.map((tpl, idx) => ({
+              id: `t_${Date.now()}_${idx}`,
+              title: tpl.title,
+              category: tpl.category,
+              priority: tpl.priority,
+              done: false,
+              doneAt: null,
+              templateId: tpl.id
+            })),
+            note: ''
+          };
+          saveState();
+        }
+        return state.days[dateKey];
+      }
+
+      function playTickSound(isAllDone) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const notes = isAllDone ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880];
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.06);
+            gain.gain.setValueAtTime(0.001, now + i * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.06 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.18);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.06);
+            osc.stop(now + i * 0.06 + 0.2);
+          });
+        } catch (e) {}
+      }
+
+      function triggerConfetti() {
+        if (typeof window.confetti === 'function') {
+          window.confetti({
+            particleCount: 70,
+            spread: 65,
+            origin: { y: 0.7 }
+          });
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function computeStats() {
+        let totalWins = 0;
+        let recordedDays = 0;
+        Object.values(state.days).forEach(day => {
+          const doneCount = (day.tasks || []).filter(t => t.done).length;
+          if (doneCount > 0) {
+            totalWins += doneCount;
+            recordedDays += 1;
+          }
+        });
+
+        let streak = 0;
+        let cursor = getTodayKey();
+        const todayDone = (state.days[cursor]?.tasks || []).some(t => t.done);
+        if (!todayDone) {
+          cursor = addDays(cursor, -1);
+        }
+        while (true) {
+          const d = state.days[cursor];
+          if (d && (d.tasks || []).some(t => t.done)) {
+            streak += 1;
+            cursor = addDays(cursor, -1);
+          } else {
+            break;
+          }
+        }
+        return { totalWins, recordedDays, streak };
+      }
+
+      function categoryStyle(cat) {
+        const map = {
+          'Deep Work': 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+          'Admin': 'bg-slate-100 text-slate-700 border-slate-200/70',
+          'Learning': 'bg-sky-50 text-sky-700 border-sky-200/70',
+          'Health': 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+          'Personal': 'bg-amber-50 text-amber-700 border-amber-200/70'
+        };
+        return map[cat] || 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+
+      function renderStats() {
+        const day = ensureDay(selectedDate);
+        const total = day.tasks.length;
+        const done = day.tasks.filter(t => t.done).length;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+        document.getElementById('progressFraction').textContent = `${done} / ${total}`;
+        document.getElementById('progressPercentBadge').textContent = `${pct}%`;
+        document.getElementById('progressBar').style.width = `${pct}%`;
+
+        const { totalWins, recordedDays, streak } = computeStats();
+        document.getElementById('streakCount').textContent = String(streak);
+        document.getElementById('totalWinsCount').textContent = String(totalWins);
+        document.getElementById('activeDaysSummary').textContent = `Across ${recordedDays} recorded ${recordedDays === 1 ? 'day' : 'days'}`;
+      }
+
+      function renderDateHeader() {
+        const todayKey = getTodayKey();
+        const labelEl = document.getElementById('currentDateLabel');
+        const subEl = document.getElementById('currentDateSub');
+        const jumpBtn = document.getElementById('goTodayBtn');
+
+        if (selectedDate === todayKey) {
+          labelEl.textContent = 'Today';
+          jumpBtn.classList.add('hidden');
+        } else if (selectedDate === addDays(todayKey, -1)) {
+          labelEl.textContent = 'Yesterday';
+          jumpBtn.classList.remove('hidden');
+        } else if (selectedDate === addDays(todayKey, 1)) {
+          labelEl.textContent = 'Tomorrow';
+          jumpBtn.classList.remove('hidden');
+        } else {
+          labelEl.textContent = selectedDate;
+          jumpBtn.classList.remove('hidden');
+        }
+        subEl.textContent = formatReadableDate(selectedDate);
+      }
+
+      function renderTasks() {
+        const day = ensureDay(selectedDate);
+        const container = document.getElementById('taskListContainer');
+        const emptyEl = document.getElementById('emptyTaskState');
+        const emptyText = document.getElementById('emptyStateText');
+
+        const filtered = day.tasks.filter(t => {
+          if (currentFilter === 'active') return !t.done;
+          if (currentFilter === 'completed') return t.done;
+          return true;
+        });
+
+        container.innerHTML = '';
+        if (filtered.length === 0) {
+          emptyEl.classList.remove('hidden');
+          emptyText.textContent =
+            currentFilter === 'completed'
+              ? 'No completed tasks yet — tick one off!'
+              : currentFilter === 'active'
+              ? 'All tasks for this day are ticked!'
+              : 'No tasks for this day yet.';
+        } else {
+          emptyEl.classList.add('hidden');
+          filtered.forEach(task => {
+            const row = document.createElement('div');
+            row.className = `task-enter flex items-start sm:items-center justify-between gap-3 px-4 py-3.5 transition ${task.done ? 'bg-emerald-50/40' : 'hover:bg-slate-50/80'}`;
+
+            const left = document.createElement('div');
+            left.className = 'flex items-start gap-3 flex-1 min-w-0';
+
+            const checkBtn = document.createElement('button');
+            checkBtn.type = 'button';
+            checkBtn.setAttribute('aria-label', task.done ? 'Mark incomplete' : 'Mark complete');
+            checkBtn.className = `mt-0.5 sm:mt-0 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${
+              task.done
+                ? 'bg-emerald-600 border-emerald-600 text-white check-pop'
+                : 'border-slate-300 hover:border-emerald-500 bg-white text-transparent'
+            }`;
+            checkBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`;
+            checkBtn.addEventListener('click', () => toggleTask(task.id));
+
+            const info = document.createElement('div');
+            info.className = 'min-w-0 flex-1';
+
+            const titleEl = document.createElement('div');
+            titleEl.className = `text-sm font-medium break-words ${task.done ? 'line-through text-slate-400' : 'text-slate-900'}`;
+            titleEl.textContent = task.title;
+
+            const meta = document.createElement('div');
+            meta.className = 'flex flex-wrap items-center gap-1.5 mt-1';
+
+            const catBadge = document.createElement('span');
+            catBadge.className = `inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${categoryStyle(task.category)}`;
+            catBadge.textContent = task.category;
+            meta.appendChild(catBadge);
+
+            if (task.priority === 'High') {
+              const prioBadge = document.createElement('span');
+              prioBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/70';
+              prioBadge.textContent = 'High Priority';
+              meta.appendChild(prioBadge);
+            }
+
+            if (task.templateId) {
+              const repBadge = document.createElement('span');
+              repBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600';
+              repBadge.textContent = '↻ Daily';
+              meta.appendChild(repBadge);
+            }
+
+            if (task.done && task.doneAt) {
+              const timeBadge = document.createElement('span');
+              timeBadge.className = 'text-[11px] text-emerald-700 font-medium';
+              timeBadge.textContent = `✓ Ticked at ${task.doneAt}`;
+              meta.appendChild(timeBadge);
+            }
+
+            info.appendChild(titleEl);
+            info.appendChild(meta);
+            left.appendChild(checkBtn);
+            left.appendChild(info);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = 'Remove task';
+            delBtn.className = 'p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0';
+            delBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`;
+            delBtn.addEventListener('click', () => openDeleteModal(task.id, task.title));
+
+            row.appendChild(left);
+            row.appendChild(delBtn);
+            container.appendChild(row);
+          });
+        }
+
+        document.getElementById('dailyNoteInput').value = day.note || '';
+      }
+
+      function toggleTask(taskId) {
+        const day = ensureDay(selectedDate);
+        const task = day.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        task.done = !task.done;
+        task.doneAt = task.done
+          ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : null;
+        saveState();
+
+        if (task.done) {
+          const allDone = day.tasks.length > 0 && day.tasks.every(t => t.done);
+          playTickSound(allDone);
+          if (allDone) {
+            triggerConfetti();
+            showToast('All tasks completed for this day! 🎉');
+          } else {
+            showToast('Nice! Progress recorded.');
+          }
+        }
+        renderAll();
+      }
+
+      function openDeleteModal(taskId, title) {
+        pendingDeleteTaskId = taskId;
+        document.getElementById('confirmModalText').textContent = `Remove "${title}" from ${selectedDate}?`;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function closeDeleteModal() {
+        pendingDeleteTaskId = null;
+        document.getElementById('confirmModal').classList.add('hidden');
+      }
+
+      function renderHistory() {
+        // 12-week heatmap (84 days ending today)
+        const heatmapEl = document.getElementById('heatmapGrid');
+        heatmapEl.innerHTML = '';
+        const todayKey = getTodayKey();
+        for (let i = 83; i >= 0; i--) {
+          const key = addDays(todayKey, -i);
+          const day = state.days[key];
+          const doneCount = day ? (day.tasks || []).filter(t => t.done).length : 0;
+          const totalCount = day ? (day.tasks || []).length : 0;
+
+          let colorClass = 'bg-slate-100 border border-slate-200/80';
+          if (doneCount >= 5) colorClass = 'bg-emerald-600';
+          else if (doneCount >= 3) colorClass = 'bg-emerald-400';
+          else if (doneCount >= 1) colorClass = 'bg-emerald-200';
+
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = `w-4 h-4 rounded-sm ${colorClass} hover:ring-2 hover:ring-slate-400 transition`;
+          cell.title = `${key}: ${doneCount}/${totalCount} completed`;
+          cell.addEventListener('click', () => {
+            selectedDate = key;
+            switchTab('today');
+          });
+          heatmapEl.appendChild(cell);
+        }
+
+        // Recorded Days Log
+        const listEl = document.getElementById('historyListContainer');
+        listEl.innerHTML = '';
+        const keys = Object.keys(state.days)
+          .filter(k => {
+            const d = state.days[k];
+            return (d.tasks && d.tasks.length > 0) || (d.note && d.note.trim().length > 0);
+          })
+          .sort((a, b) => b.localeCompare(a));
+
+        if (keys.length === 0) {
+          listEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-sm text-slate-500">No recorded days yet. Tick off a task to start your log!</div>`;
+          return;
+        }
+
+        keys.forEach(key => {
+          const day = state.days[key];
+          const doneTasks = (day.tasks || []).filter(t => t.done);
+          const totalTasks = (day.tasks || []).length;
+          const pct = totalTasks === 0 ? 0 : Math.round((doneTasks.length / totalTasks) * 100);
+
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm';
+
+          const header = document.createElement('div');
+          header.className = 'flex items-center justify-between gap-2 mb-2';
+          header.innerHTML = `
+            <div>
+              <div class="text-sm font-bold text-slate-900">${formatReadableDate(key)}</div>
+              <div class="text-xs text-slate-500">${doneTasks.length} of ${totalTasks} tasks completed (${pct}%)</div>
+            </div>
+            <button type="button" class="open-day-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Open Day</button>
+          `;
+          header.querySelector('.open-day-btn').addEventListener('click', () => {
+            selectedDate = key;
+            switchTab('today');
+          });
+          card.appendChild(header);
+
+          if (doneTasks.length > 0) {
+            const ul = document.createElement('ul');
+            ul.className = 'space-y-1 mt-2';
+            doneTasks.forEach(t => {
+              const li = document.createElement('li');
+              li.className = 'text-xs text-slate-700 flex items-center gap-2';
+              li.innerHTML = `<span class="text-emerald-600 font-bold">✓</span><span class="flex-1">${escapeHtml(t.title)}</span>${t.doneAt ? `<span class="text-slate-400">${escapeHtml(t.doneAt)}</span>` : ''}`;
+              ul.appendChild(li);
+            });
+            card.appendChild(ul);
+          }
+
+          if (day.note && day.note.trim()) {
+            const noteBox = document.createElement('div');
+            noteBox.className = 'mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-600 italic';
+            noteBox.textContent = `Note: "${day.note.trim()}"`;
+            card.appendChild(noteBox);
+          }
+
+          listEl.appendChild(card);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        const todayView = document.getElementById('todayView');
+        const historyView = document.getElementById('historyView');
+        const tabTodayBtn = document.getElementById('tabTodayBtn');
+        const tabHistoryBtn = document.getElementById('tabHistoryBtn');
+
+        if (tab === 'today') {
+          todayView.classList.remove('hidden');
+          historyView.classList.add('hidden');
+          tabTodayBtn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition';
+          tabHistoryBtn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        } else {
+          todayView.classList.add('hidden');
+          historyView.classList.remove('hidden');
+          tabHistoryBtn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition';
+          tabTodayBtn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+          renderHistory();
+        }
+        renderAll();
+      }
+
+      function renderSoundButton() {
+        document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+        document.getElementById('soundLabel').textContent = state.soundEnabled ? 'Sound On' : 'Muted';
+      }
+
+      function renderAll() {
+        renderSoundButton();
+        renderDateHeader();
+        renderStats();
+        renderTasks();
+        if (activeTab === 'history') renderHistory();
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // Event Listeners
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveState();
+        renderSoundButton();
+      });
+
+      document.getElementById('tabTodayBtn').addEventListener('click', () => switchTab('today'));
+      document.getElementById('tabHistoryBtn').addEventListener('click', () => switchTab('history'));
+
+      document.getElementById('prevDayBtn').addEventListener('click', () => {
+        selectedDate = addDays(selectedDate, -1);
+        renderAll();
+      });
+
+      document.getElementById('nextDayBtn').addEventListener('click', () => {
+        selectedDate = addDays(selectedDate, 1);
+        renderAll();
+      });
+
+      document.getElementById('goTodayBtn').addEventListener('click', () => {
+        selectedDate = getTodayKey();
+        renderAll();
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            b.className =
+              b.dataset.filter === currentFilter
+                ? 'filter-btn px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
+                : 'filter-btn px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+          });
+          renderTasks();
+        });
+      });
+
+      document.getElementById('addTaskForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const titleInput = document.getElementById('taskTitleInput');
+        const title = titleInput.value.trim();
+        if (!title) return;
+
+        const category = document.getElementById('taskCategoryInput').value;
+        const priority = document.getElementById('taskPriorityInput').value;
+        const repeat = document.getElementById('taskRepeatInput').checked;
+
+        let templateId = null;
+        if (repeat) {
+          templateId = `rec_${Date.now()}`;
+          state.recurringTemplates.push({ id: templateId, title, category, priority });
+        }
+
+        const day = ensureDay(selectedDate);
+        day.tasks.unshift({
+          id: `t_${Date.now()}`,
+          title,
+          category,
+          priority,
+          done: false,
+          doneAt: null,
+          templateId
+        });
+
+        saveState();
+        titleInput.value = '';
+        document.getElementById('taskRepeatInput').checked = false;
+        showToast('Task added!');
+        renderAll();
+      });
+
+      document.getElementById('dailyNoteInput').addEventListener('input', e => {
+        const day = ensureDay(selectedDate);
+        day.note = e.target.value;
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(() => {
+          saveState();
+          const status = document.getElementById('noteSavedStatus');
+          status.classList.remove('opacity-0');
+          setTimeout(() => status.classList.add('opacity-0'), 1400);
+        }, 350);
+      });
+
+      document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+      document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        if (pendingDeleteTaskId) {
+          const day = ensureDay(selectedDate);
+          day.tasks = day.tasks.filter(t => t.id !== pendingDeleteTaskId);
+          saveState();
+          showToast('Task removed.');
+          renderAll();
+        }
+        closeDeleteModal();
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        downloadFile(`work-tracker-backup-${getTodayKey()}.json`, JSON.stringify(state, null, 2), 'application/json');
+        showToast('JSON backup downloaded.');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const rows = [['Date', 'Task', 'Category', 'Priority', 'Completed', 'TickedAt', 'DayNote']];
+        Object.keys(state.days)
+          .sort()
+          .forEach(dateKey => {
+            const day = state.days[dateKey];
+            const note = (day.note || '').replace(/"/g, '""');
+            (day.tasks || []).forEach(t => {
+              rows.push([
+                dateKey,
+                `"${String(t.title).replace(/"/g, '""')}"`,
+                t.category,
+                t.priority,
+                t.done ? 'Yes' : 'No',
+                t.doneAt || '',
+                `"${note}"`
+              ]);
+            });
+          });
+        downloadFile(`work-tracker-log-${getTodayKey()}.csv`, rows.map(r => r.join(',')).join('\n'), 'text/csv');
+        showToast('CSV log downloaded.');
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(reader.result);
+            if (imported && imported.days) {
+              state = {
+                soundEnabled: imported.soundEnabled !== false,
+                recurringTemplates: Array.isArray(imported.recurringTemplates) ? imported.recurringTemplates : [],
+                days: imported.days
+              };
+              saveState();
+              renderAll();
+              showToast('Backup imported successfully!');
+            } else {
+              showToast('Invalid backup file format.');
+            }
+          } catch (err) {
+            showToast('Could not read JSON file.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Init
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
