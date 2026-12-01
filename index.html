@@ -31,8 +31,350 @@
       100% { transform: scale(1); }
     }
   </style>
+
+<style>
+#prince-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: radial-gradient(circle at center, #172554, #020617 75%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: white;
+  overflow: hidden;
+  animation: introFadeOut 2s ease 13s forwards;
+}
+
+.intro-content {
+  position: relative;
+  z-index: 2;
+  padding: 25px;
+}
+
+.intro-small {
+  font-size: 13px;
+  letter-spacing: 7px;
+  color: #93c5fd;
+  opacity: 0;
+  animation: reveal 2s ease 1s forwards;
+}
+
+.intro-line {
+  width: 0;
+  height: 2px;
+  margin: 25px auto;
+  background: #facc15;
+  animation: lineGrow 2s ease 2s forwards;
+}
+
+.intro-name {
+  font-size: clamp(32px, 7vw, 65px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  background: linear-gradient(90deg, #fff7ad, #facc15, #fff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  opacity: 0;
+  transform: translateY(45px) scale(.85);
+  animation: nameReveal 2.5s cubic-bezier(.2,.8,.2,1) 3s forwards;
+}
+
+.intro-school {
+  font-size: 19px;
+  letter-spacing: 5px;
+  color: #e2e8f0;
+  opacity: 0;
+  animation: reveal 2s ease 6.5s forwards;
+}
+
+.intro-class {
+  margin-top: 20px;
+  font-size: 16px;
+  letter-spacing: 6px;
+  color: #facc15;
+  opacity: 0;
+  animation: reveal 2s ease 8s forwards;
+}
+
+.intro-welcome {
+  margin-top: 35px;
+  font-size: 12px;
+  letter-spacing: 5px;
+  color: #93c5fd;
+  opacity: 0;
+  animation: reveal 2s ease 9.5s forwards;
+}
+
+.intro-orb {
+  position: absolute;
+  width: 330px;
+  height: 330px;
+  border: 1px solid rgba(250,204,21,.25);
+  border-radius: 50%;
+  animation: rotateOrb 18s linear infinite;
+}
+
+.intro-orb::before {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #facc15;
+  border-radius: 50%;
+  top: 20px;
+  left: 50%;
+  box-shadow: 0 0 25px #facc15;
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(25px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes nameReveal {
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes lineGrow {
+  to { width: 200px; }
+}
+
+@keyframes rotateOrb {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes introFadeOut {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #prince-intro,
+  #prince-intro * {
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+  }
+}
+</style>
+
+<div id="prince-intro">
+  <div class="intro-orb"></div>
+
+  <div class="intro-content">
+    <div class="intro-small">
+      WELCOME TO MY WORLD
+    </div>
+
+    <div class="intro-line"></div>
+
+    <div class="intro-name">
+      PRINCE YADUVANSHI
+    </div>
+
+    <div class="intro-line"></div>
+
+    <div class="intro-school">
+      SKV BURARI
+    </div>
+
+    <div class="intro-class">
+      CLASS 11TH • SECTION C
+    </div>
+
+    <div class="intro-welcome">
+      DREAM BIG. WORK HARD. STAY CONSISTENT.
+    </div>
+  </div>
+</div>
+
+<script>
+window.addEventListener("load", function () {
+  const intro = document.getElementById("prince-intro");
+
+  setTimeout(() => {
+    if (intro) intro.remove();
+  }, 15500);
+});
+</script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+
+<style>
+#prince-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: radial-gradient(circle at center, #172554, #020617 75%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: white;
+  overflow: hidden;
+  animation: introFadeOut 2s ease 13s forwards;
+}
+
+.intro-content {
+  position: relative;
+  z-index: 2;
+  padding: 25px;
+}
+
+.intro-small {
+  font-size: 13px;
+  letter-spacing: 7px;
+  color: #93c5fd;
+  opacity: 0;
+  animation: reveal 2s ease 1s forwards;
+}
+
+.intro-line {
+  width: 0;
+  height: 2px;
+  margin: 25px auto;
+  background: #facc15;
+  animation: lineGrow 2s ease 2s forwards;
+}
+
+.intro-name {
+  font-size: clamp(32px, 7vw, 65px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  background: linear-gradient(90deg, #fff7ad, #facc15, #fff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  opacity: 0;
+  transform: translateY(45px) scale(.85);
+  animation: nameReveal 2.5s cubic-bezier(.2,.8,.2,1) 3s forwards;
+}
+
+.intro-school {
+  font-size: 19px;
+  letter-spacing: 5px;
+  color: #e2e8f0;
+  opacity: 0;
+  animation: reveal 2s ease 6.5s forwards;
+}
+
+.intro-class {
+  margin-top: 20px;
+  font-size: 16px;
+  letter-spacing: 6px;
+  color: #facc15;
+  opacity: 0;
+  animation: reveal 2s ease 8s forwards;
+}
+
+.intro-welcome {
+  margin-top: 35px;
+  font-size: 12px;
+  letter-spacing: 5px;
+  color: #93c5fd;
+  opacity: 0;
+  animation: reveal 2s ease 9.5s forwards;
+}
+
+.intro-orb {
+  position: absolute;
+  width: 330px;
+  height: 330px;
+  border: 1px solid rgba(250,204,21,.25);
+  border-radius: 50%;
+  animation: rotateOrb 18s linear infinite;
+}
+
+.intro-orb::before {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #facc15;
+  border-radius: 50%;
+  top: 20px;
+  left: 50%;
+  box-shadow: 0 0 25px #facc15;
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(25px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes nameReveal {
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes lineGrow {
+  to { width: 200px; }
+}
+
+@keyframes rotateOrb {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes introFadeOut {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #prince-intro,
+  #prince-intro * {
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+  }
+}
+</style>
+
+<div id="prince-intro">
+  <div class="intro-orb"></div>
+
+  <div class="intro-content">
+    <div class="intro-small">
+      WELCOME TO MY WORLD
+    </div>
+
+    <div class="intro-line"></div>
+
+    <div class="intro-name">
+      PRINCE YADUVANSHI
+    </div>
+
+    <div class="intro-line"></div>
+
+    <div class="intro-school">
+      SKV BURARI
+    </div>
+
+    <div class="intro-class">
+      CLASS 11TH • SECTION C
+    </div>
+
+    <div class="intro-welcome">
+      DREAM BIG. WORK HARD. STAY CONSISTENT.
+    </div>
+  </div>
+</div>
+
+<script>
+window.addEventListener("load", function () {
+  const intro = document.getElementById("prince-intro");
+
+  setTimeout(() => {
+    if (intro) intro.remove();
+  }, 15500);
+});
+</script>
   <div class="max-w-4xl mx-auto px-4 py-6 sm:py-8">
     <!-- Top Header -->
     <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
